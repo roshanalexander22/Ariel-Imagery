@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+frontend/target/
+frontend/dist/
+
+data/visdrone_val/
+data/analyst_sessions/
+backend/models/*.pt

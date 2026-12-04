@@ -1,0 +1,106 @@
+{
+  "sparse": [
+    {
+      "stem": "0000196_04512_d_0000144",
+      "gt_cars": 7,
+      "image": "data/samples/sparse/0000196_04512_d_0000144.jpg"
+    },
+    {
+      "stem": "0000316_01601_d_0000527",
+      "gt_cars": 7,
+      "image": "data/samples/sparse/0000316_01601_d_0000527.jpg"
+    },
+    {
+      "stem": "0000360_03529_d_0000731",
+      "gt_cars": 7,
+      "image": "data/samples/sparse/0000360_03529_d_0000731.jpg"
+    },
+    {
+      "stem": "0000154_00001_d_0000001",
+      "gt_cars": 8,
+      "image": "data/samples/sparse/0000154_00001_d_0000001.jpg"
+    },
+    {
+      "stem": "0000276_02001_d_0000517",
+      "gt_cars": 8,
+      "image": "data/samples/sparse/0000276_02001_d_0000517.jpg"
+    },
+    {
+      "stem": "0000026_01500_d_0000027",
+      "gt_cars": 9,
+      "image": "data/samples/sparse/0000026_01500_d_0000027.jpg"
+    },
+    {
+      "stem": "0000287_02401_d_0000771",
+      "gt_cars": 10,
+      "image": "data/samples/sparse/0000287_02401_d_0000771.jpg"
+    },
+    {
+      "stem": "0000335_05685_d_0000072",
+      "gt_cars": 10,
+      "image": "data/samples/sparse/0000335_05685_d_0000072.jpg"
+    },
+    {
+      "stem": "0000215_03226_d_0000264",
+      "gt_cars": 11,
+      "image": "data/samples/sparse/0000215_03226_d_0000264.jpg"
+    },
+    {
+      "stem": "0000165_04325_d_0000105",
+      "gt_cars": 12,
+      "image": "data/samples/sparse/0000165_04325_d_0000105.jpg"
+    }
+  ],
+  "crowded": [
+    {
+      "stem": "0000295_01400_d_0000028",
+      "gt_cars": 81,
+      "image": "data/samples/crowded/0000295_01400_d_0000028.jpg"
+    },
+    {
+      "stem": "0000244_02000_d_0000005",
+      "gt_cars": 70,
+      "image": "data/samples/crowded/0000244_02000_d_0000005.jpg"
+    },
+    {
+      "stem": "0000280_01401_d_0000619",
+      "gt_cars": 64,
+      "image": "data/samples/crowded/0000280_01401_d_0000619.jpg"
+    },
+    {
+      "stem": "0000277_04601_d_0000561",
+      "gt_cars": 59,
+      "image": "data/samples/crowded/0000277_04601_d_0000561.jpg"
+    },
+    {
+      "stem": "0000330_00801_d_0000804",
+      "gt_cars": 57,
+      "image": "data/samples/crowded/0000330_00801_d_0000804.jpg"
+    },
+    {
+      "stem": "0000271_05601_d_0000400",
+      "gt_cars": 57,
+      "image": "data/samples/crowded/0000271_05601_d_0000400.jpg"
+    },
+    {
+      "stem": "0000269_00601_d_0000351",
+      "gt_cars": 54,
+      "image": "data/samples/crowded/0000269_00601_d_0000351.jpg"
+    },
+    {
+      "stem": "0000287_00601_d_0000762",
+      "gt_cars": 52,
+      "image": "data/samples/crowded/0000287_00601_d_0000762.jpg"
+    },
+    {
+      "stem": "0000280_03201_d_0000628",
+      "gt_cars": 48,
+      "image": "data/samples/crowded/0000280_03201_d_0000628.jpg"
+    },
+    {
+      "stem": "0000249_02900_d_0000009",
+      "gt_cars": 43,
+      "image": "data/samples/crowded/0000249_02900_d_0000009.jpg"
+    }
+  ]
+}
