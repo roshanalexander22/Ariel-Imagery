@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index.py"
+    }
+  ],
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 60,
+      "memory": 2048,
+      "includeFiles": "{backend/**,data/**}",
+      "excludeFiles": "{frontend/**,backend/models/*.pt,backend/tests/**,data/visdrone_val/**,data/analyst_sessions/**,**/__pycache__/**}"
+    }
+  }
+}

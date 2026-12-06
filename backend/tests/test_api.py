@@ -140,3 +140,25 @@ def test_normalize_image_endpoint() -> None:
         assert r.headers["content-type"] == "image/png"
         assert r.content[:8] == b"\x89PNG\r\n\x1a\n"
 
+
+def test_vercel_onnx_detector_and_entrypoint() -> None:
+    import numpy as np
+    from PIL import Image
+    from api.index import app as vercel_app
+    from backend.onnx_detector import OnnxAerialTrafficDetector
+
+    assert vercel_app is app
+
+    sample_img = next((ROOT / "data" / "samples" / "crowded").glob("*.jpg"))
+    with Image.open(sample_img) as pil_img:
+        arr_rgb = np.asarray(pil_img.convert("RGB"), dtype=np.uint8)
+        img_bgr = np.ascontiguousarray(arr_rgb[:, :, ::-1])
+
+    onnx_det = OnnxAerialTrafficDetector()
+    base_res = onnx_det.detect(img_bgr, filename=sample_img.name, mode="baseline", confidence_threshold=0.35)
+    sahi_res = onnx_det.detect(img_bgr, filename=sample_img.name, mode="sahi", confidence_threshold=0.35)
+    assert base_res.car_count > 0
+    assert sahi_res.car_count >= base_res.car_count
+    assert len(sahi_res.tiles) >= 1
+
+

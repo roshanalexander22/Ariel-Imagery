@@ -9,42 +9,11 @@ from typing import Any
 import cv2
 
 from backend.detector import CAR_CLASS_ID, AerialTrafficDetector
+from backend.gt_utils import load_gt_car_boxes
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST_PATH = ROOT / "data" / "samples" / "manifest.json"
-LABELS_DIR = ROOT / "data" / "samples" / "labels"
 OUTPUT_PATH = ROOT / "data" / "benchmark_results.json"
-
-
-def load_gt_car_boxes(stem: str, width: int, height: int) -> list[dict[str, float]]:
-    """Parse YOLO-format VisDrone label file and return pixel xyxy car boxes."""
-    label_path = LABELS_DIR / f"{stem}.txt"
-    boxes: list[dict[str, float]] = []
-    if not label_path.exists():
-        return boxes
-    for line in label_path.read_text(encoding="utf-8").splitlines():
-        parts = line.strip().split()
-        if len(parts) < 5:
-            continue
-        cls_id = int(parts[0])
-        if cls_id != CAR_CLASS_ID:
-            continue
-        cx, cy, bw, bh = map(float, parts[1:5])
-        x1 = (cx - bw / 2.0) * width
-        y1 = (cy - bh / 2.0) * height
-        x2 = (cx + bw / 2.0) * width
-        y2 = (cy + bh / 2.0) * height
-        boxes.append(
-            {
-                "x1": round(max(0.0, x1), 2),
-                "y1": round(max(0.0, y1), 2),
-                "x2": round(min(float(width), x2), 2),
-                "y2": round(min(float(height), y2), 2),
-                "w_px": round(bw * width, 1),
-                "h_px": round(bh * height, 1),
-            }
-        )
-    return boxes
 
 
 def box_iou(a: dict[str, float], b: dict[str, float]) -> float:

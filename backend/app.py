@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Literal
 
-import cv2
 import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -17,8 +17,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps
 
-from backend.benchmark import load_gt_car_boxes
-from backend.detector import AerialTrafficDetector
+from backend.gt_utils import load_gt_car_boxes
 from backend.schemas import (
     CompareResponse,
     DetectionResponse,
@@ -32,11 +31,29 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 MANIFEST_PATH = DATA_DIR / "samples" / "manifest.json"
 BENCHMARK_PATH = DATA_DIR / "benchmark_results.json"
-SESSIONS_DIR = DATA_DIR / "analyst_sessions"
+IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
+SESSIONS_DIR = Path("/tmp/analyst_sessions") if IS_VERCEL else (DATA_DIR / "analyst_sessions")
 FRONTEND_DIST = ROOT / "frontend" / "dist"
+PUBLIC_DIR = ROOT / "public"
 
-detector_instance: AerialTrafficDetector | None = None
+detector_instance: Any | None = None
 detector_error: str | None = None
+
+
+def _create_detector() -> Any:
+    """Use PyTorch/CUDA+SAHI locally when available, or lean ONNX+NumPy SAHI on Vercel."""
+    force_onnx = os.environ.get("USE_ONNX", "").lower() in ("1", "true", "yes")
+    if not force_onnx and not IS_VERCEL:
+        try:
+            from backend.detector import AerialTrafficDetector
+
+            return AerialTrafficDetector()
+        except Exception:
+            pass
+
+    from backend.onnx_detector import OnnxAerialTrafficDetector
+
+    return OnnxAerialTrafficDetector()
 
 
 @asynccontextmanager
@@ -44,7 +61,7 @@ async def lifespan(_app: FastAPI):
     """Initialize the VisDrone detector once on startup."""
     global detector_instance, detector_error
     try:
-        detector_instance = AerialTrafficDetector()
+        detector_instance = _create_detector()
         detector_error = None
     except Exception as exc:  # pragma: no cover - defensive startup handling
         detector_instance = None
@@ -68,24 +85,27 @@ app.add_middleware(
 )
 
 
-def _require_detector() -> AerialTrafficDetector:
+def _require_detector() -> Any:
+    global detector_instance, detector_error
     if detector_instance is None:
-        raise HTTPException(
-            status_code=503,
-            detail=f"Detector not initialized: {detector_error or 'unknown error'}",
-        )
+        try:
+            detector_instance = _create_detector()
+            detector_error = None
+        except Exception as exc:
+            detector_error = str(exc)
+            raise HTTPException(
+                status_code=503,
+                detail=f"Detector not initialized: {detector_error or 'unknown error'}",
+            ) from exc
     return detector_instance
 
 
 def _decode_image_bytes(raw: bytes) -> np.ndarray:
-    arr = np.frombuffer(raw, dtype=np.uint8)
-    img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
-    if img is not None:
-        return img
     try:
         with Image.open(io.BytesIO(raw)) as pil_img:
             rgb = ImageOps.exif_transpose(pil_img).convert("RGB")
-            return cv2.cvtColor(np.array(rgb), cv2.COLOR_RGB2BGR)
+            arr_rgb = np.asarray(rgb, dtype=np.uint8)
+            return np.ascontiguousarray(arr_rgb[:, :, ::-1])
     except Exception as exc:
         raise HTTPException(
             status_code=400,
@@ -145,12 +165,18 @@ def _find_preset_image(scene_id: str) -> Path:
 @app.get("/api/health")
 def health() -> dict[str, Any]:
     """Return service health, device, and model readiness."""
+    global detector_instance, detector_error
+    if detector_instance is None and detector_error is None:
+        try:
+            detector_instance = _create_detector()
+        except Exception as exc:
+            detector_error = str(exc)
     return {
         "status": "ok" if detector_instance is not None else "degraded",
         "model_loaded": detector_instance is not None,
         "device": detector_instance.device if detector_instance else None,
         "error": detector_error,
-        "frontend_dist_available": FRONTEND_DIST.exists(),
+        "frontend_dist_available": FRONTEND_DIST.exists() or PUBLIC_DIR.exists(),
     }
 
 
@@ -158,11 +184,17 @@ def health() -> dict[str, Any]:
 async def normalize_image(file: UploadFile = File(...)) -> Response:
     """Decode any supported image upload and re-encode as standard RGB PNG for browser display."""
     raw = await file.read()
-    img_bgr = _decode_image_bytes(raw)
-    ok, buf = cv2.imencode(".png", img_bgr)
-    if not ok:
-        raise HTTPException(status_code=500, detail="Failed to encode PNG preview.")
-    return Response(content=buf.tobytes(), media_type="image/png")
+    try:
+        with Image.open(io.BytesIO(raw)) as pil_img:
+            rgb = ImageOps.exif_transpose(pil_img).convert("RGB")
+            out = io.BytesIO()
+            rgb.save(out, format="PNG")
+            return Response(content=out.getvalue(), media_type="image/png")
+    except Exception as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Could not decode uploaded image bytes: {exc}",
+        ) from exc
 
 
 @app.post("/api/detect", response_model=DetectionResponse)
@@ -245,10 +277,11 @@ def get_preset_image(scene_id: str) -> FileResponse:
 def get_preset_ground_truth(scene_id: str) -> list[GroundTruthBox]:
     """Return ground-truth VisDrone car boxes for a bundled preset scene."""
     img_path = _find_preset_image(scene_id)
-    img = cv2.imread(str(img_path))
-    if img is None:
-        raise HTTPException(status_code=500, detail="Failed to decode preset image.")
-    height, width = img.shape[:2]
+    try:
+        with Image.open(img_path) as pil_img:
+            width, height = pil_img.size
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Failed to read preset image: {exc}") from exc
     raw_boxes = load_gt_car_boxes(scene_id, width, height)
     w_denom = max(float(width), 1.0)
     h_denom = max(float(height), 1.0)
@@ -314,6 +347,7 @@ def get_benchmark() -> JSONResponse:
     return JSONResponse(content=json.loads(BENCHMARK_PATH.read_text(encoding="utf-8")))
 
 
-# Serve compiled Rust/WASM frontend if built (mounted last so /api/* routes take precedence)
-if FRONTEND_DIST.exists():
-    app.mount("/", StaticFiles(directory=str(FRONTEND_DIST), html=True), name="frontend")
+# Serve compiled Rust/WASM frontend locally (Vercel serves public/ via CDN directly)
+_static_dir = FRONTEND_DIST if FRONTEND_DIST.exists() else PUBLIC_DIR
+if _static_dir.exists() and not IS_VERCEL:
+    app.mount("/", StaticFiles(directory=str(_static_dir), html=True), name="frontend")

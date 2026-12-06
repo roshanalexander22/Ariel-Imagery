@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Aerial Traffic Counter — Rust/WASM + VisDrone + SAHI</title>
+
+    
+<script type="module">
+async function __trunkInitializer(init, source, sourceSize, initializer, initWithObject, compressAlgorithm) {
+  if (initializer === undefined) {
+    return await init(initWithObject ? { module_or_path: source } : source);
+  }
+
+  const {
+    onStart, onProgress, onComplete, onSuccess, onFailure
+  } = initializer;
+
+  onStart?.();
+
+  const response = fetch(source)
+      .then((response) => {
+        const headers = response.headers;
+        const status = response.status;
+        const statusText = response.statusText;
+
+        const total = sourceSize;
+        let current = 0;
+
+        let reader = undefined;
+        if (compressAlgorithm) {
+          reader = response.body.pipeThrough(new DecompressionStream(compressAlgorithm)).getReader();
+        } else {
+          reader = response.body.getReader();
+        }
+
+        const stream = new ReadableStream({
+          start(controller) {
+            function push() {
+              reader.read().then(({done, value}) => {
+                if (done) {
+                  onProgress?.({current: total, total});
+                  controller.close();
+                  return;
+                }
+
+                current += value.byteLength;
+                onProgress?.({current, total});
+                controller.enqueue(value);
+                push();
+              });
+            }
+
+            push();
+          },
+        });
+
+        return {
+          stream, init: {
+            headers, status, statusText
+          }
+        };
+      })
+      .then(({stream, init}) =>
+          new Response(stream, init),
+      );
+
+  return init(initWithObject ? { module_or_path: response } : response)
+      .then((value) => {
+        onComplete?.();
+        onSuccess?.(value);
+        return value;
+      }, (reason) => {
+        onComplete?.();
+        onFailure?.(reason);
+        return reason;
+      });
+}
+
+
+import init, * as bindings from '/aerial_traffic_counter.js';
+import initializer from '/initializer.mjs';
+
+const wasm = await __trunkInitializer(init, '/aerial_traffic_counter_bg.wasm', 12357429, initializer(), true);
+
+
+window.wasmBindings = bindings;
+
+
+dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
+
+</script>
+    <base href="/" />
+    <link rel="icon" href="/favicon.ico" integrity="sha384-H/sMllKx3oRVji7dIGR2TCCETwjCqXOIm90neNv6wtMTQzSBGDF3c1bDT4V6Mkdc"/>
+    
+    
+    
+
+    <style>
+        html {
+            touch-action: manipulation;
+        }
+        body {
+            background: #f8fafc;
+            overflow: hidden;
+            margin: 0 !important;
+            padding: 0 !important;
+            height: 100%;
+            width: 100%;
+        }
+        html {
+            overflow: hidden;
+            margin: 0 !important;
+            padding: 0 !important;
+            height: 100%;
+            width: 100%;
+        }
+        canvas {
+            margin-right: auto;
+            margin-left: auto;
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        .centered {
+            margin-right: auto;
+            margin-left: auto;
+            display: block;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #0f172a;
+            font-size: 20px;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+            text-align: center;
+        }
+        .lds-dual-ring {
+            display: inline-block;
+            width: 28px;
+            height: 28px;
+            margin-top: 10px;
+        }
+        .lds-dual-ring:after {
+            content: " ";
+            display: block;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 3px solid #0284c7;
+            border-color: #0284c7 transparent #0284c7 transparent;
+            animation: lds-dual-ring 1.2s linear infinite;
+        }
+        @keyframes lds-dual-ring {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+<link rel="modulepreload" href="/aerial_traffic_counter.js" crossorigin="anonymous" integrity="sha384-xDh13jOEch8KC3A0zG+l2AifZEt36uQxq6c9RpU1TJgr+U8lY1CGdtt724hpQKRo"><link rel="modulepreload" href="/initializer.mjs" crossorigin="anonymous" integrity="sha384-MISCQgQzPWgmwVQFgo0j5GFflUFYKdqtZCMxwOWF/DK+RslzG+NVergwXoBev35u"><link rel="preload" href="/aerial_traffic_counter_bg.wasm" crossorigin="anonymous" integrity="sha384-lvOA5P4MDYVc8ZxWnvWPPVvJM7oGIbSVFJVIC2cIpHVEI4tBtAgXv58VXBJgx2fl" as="fetch" type="application/wasm"></head>
+<body>
+    <canvas id="the_canvas_id"></canvas>
+    <div class="centered" id="loading_text">
+        <noscript>You need JavaScript enabled to load WebAssembly.</noscript>
+        <p style="font-size:17px; font-weight:600; margin-bottom:6px;">
+            Loading Aerial Traffic Counter (Rust/WASM)...
+        </p>
+        <progress id="progress" max="100" value="0"></progress>
+        <br />
+        <div class="lds-dual-ring"></div>
+    </div>
+</body>
+</html>

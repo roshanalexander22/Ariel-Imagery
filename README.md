@@ -62,6 +62,23 @@ python -m backend.benchmark
 
 ---
 
+## Deploying to Vercel
+
+This repository is pre-configured for **single-project full-stack deployment on Vercel** (`public/` + `api/index.py` + `vercel.json`):
+
+1. **Static Frontend (`public/`):** Contains the prebuilt Rust/WebAssembly release bundle (`index.html`, `aerial_traffic_counter.js`, `aerial_traffic_counter_bg.wasm`, `assets/*`) served directly from Vercel's CDN at `/`.
+   - If you edit `frontend/src/*`, rebuild and refresh `public/`:
+     ```powershell
+     cd frontend; trunk build --release; cd ..
+     Copy-Item -Recurse -Force frontend\dist\* public\
+     ```
+2. **Serverless Python API (`api/index.py` + `requirements.txt`):** Uses lean CPU-only `onnxruntime` + `numpy` + `pillow` (`backend/onnx_detector.py`) with `backend/models/visdrone-yolov8s.onnx` (`42.7 MB`) so it stays well within Vercel's Python serverless bundle limit (`<250 MB` unpacked), while preserving the same `640×640` SAHI tiling and `GREEDYNMM` (`IOS=0.50`) logic.
+   - Local/GPU runs (`uvicorn backend.app:app`) continue to automatically use PyTorch CUDA + `obss/sahi` (`backend/detector.py`) when available (set `USE_ONNX=1` to test the Vercel ONNX path locally).
+3. **Deploy:**
+   - Push to GitHub (`git add . && git commit -m "Prepare Vercel deployment" && git push`) and import the repository in Vercel, **or** run `vercel --prod` from the project root.
+
+---
+
 ## Evaluation Summary
 
 See [docs/EVALUATION_AND_MISSED_CAR_REPORT.md](docs/EVALUATION_AND_MISSED_CAR_REPORT.md) for the full 20-scene breakdown and documented missed-car analysis:
