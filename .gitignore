@@ -6,6 +6,6 @@ __pycache__/
 frontend/target/
 frontend/dist/
 
-data/visdrone_val/
-data/analyst_sessions/
+backend/data/visdrone_val/
+backend/data/analyst_sessions/
 backend/models/*.pt

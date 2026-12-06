@@ -1,0 +1,7 @@
+models/*.pt
+tests/
+data/visdrone_val/
+data/analyst_sessions/
+requirements-gpu.txt
+__pycache__/
+*.pyc

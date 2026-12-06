@@ -9,7 +9,8 @@ from fastapi.testclient import TestClient
 from backend.app import app
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-MANIFEST_PATH = ROOT / "data" / "samples" / "manifest.json"
+SAMPLES_DIR = ROOT / "backend" / "data" / "samples"
+MANIFEST_PATH = SAMPLES_DIR / "manifest.json"
 
 
 def test_health_and_presets() -> None:
@@ -36,7 +37,7 @@ def test_health_and_presets() -> None:
 
 
 def test_detect_compare_and_sync() -> None:
-    sample_img = next((ROOT / "data" / "samples" / "crowded").glob("*.jpg"))
+    sample_img = next((SAMPLES_DIR / "crowded").glob("*.jpg"))
     raw = sample_img.read_bytes()
 
     with TestClient(app) as client:
@@ -141,15 +142,12 @@ def test_normalize_image_endpoint() -> None:
         assert r.content[:8] == b"\x89PNG\r\n\x1a\n"
 
 
-def test_vercel_onnx_detector_and_entrypoint() -> None:
+def test_vercel_onnx_detector_and_isolated_backend() -> None:
     import numpy as np
     from PIL import Image
-    from api.index import app as vercel_app
     from backend.onnx_detector import OnnxAerialTrafficDetector
 
-    assert vercel_app is app
-
-    sample_img = next((ROOT / "data" / "samples" / "crowded").glob("*.jpg"))
+    sample_img = next((SAMPLES_DIR / "crowded").glob("*.jpg"))
     with Image.open(sample_img) as pil_img:
         arr_rgb = np.asarray(pil_img.convert("RGB"), dtype=np.uint8)
         img_bgr = np.ascontiguousarray(arr_rgb[:, :, ::-1])

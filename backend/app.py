@@ -17,24 +17,36 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps
 
-from backend.gt_utils import load_gt_car_boxes
-from backend.schemas import (
-    CompareResponse,
-    DetectionResponse,
-    GroundTruthBox,
-    PresetSceneInfo,
-    SyncAnnotationsRequest,
-    SyncAnnotationsResponse,
-)
+try:
+    from .gt_utils import load_gt_car_boxes
+    from .schemas import (
+        CompareResponse,
+        DetectionResponse,
+        GroundTruthBox,
+        PresetSceneInfo,
+        SyncAnnotationsRequest,
+        SyncAnnotationsResponse,
+    )
+except ImportError:  # pragma: no cover - when run with backend/ as service root
+    from gt_utils import load_gt_car_boxes
+    from schemas import (
+        CompareResponse,
+        DetectionResponse,
+        GroundTruthBox,
+        PresetSceneInfo,
+        SyncAnnotationsRequest,
+        SyncAnnotationsResponse,
+    )
 
-ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = ROOT / "data"
+PKG_DIR = Path(__file__).resolve().parent
+REPO_ROOT = PKG_DIR.parent
+DATA_DIR = PKG_DIR / "data"
 MANIFEST_PATH = DATA_DIR / "samples" / "manifest.json"
 BENCHMARK_PATH = DATA_DIR / "benchmark_results.json"
 IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
 SESSIONS_DIR = Path("/tmp/analyst_sessions") if IS_VERCEL else (DATA_DIR / "analyst_sessions")
-FRONTEND_DIST = ROOT / "frontend" / "dist"
-PUBLIC_DIR = ROOT / "public"
+FRONTEND_DIST = REPO_ROOT / "frontend" / "dist"
+PUBLIC_DIR = REPO_ROOT / "public"
 
 detector_instance: Any | None = None
 detector_error: str | None = None
@@ -45,13 +57,19 @@ def _create_detector() -> Any:
     force_onnx = os.environ.get("USE_ONNX", "").lower() in ("1", "true", "yes")
     if not force_onnx and not IS_VERCEL:
         try:
-            from backend.detector import AerialTrafficDetector
+            try:
+                from .detector import AerialTrafficDetector
+            except ImportError:
+                from detector import AerialTrafficDetector
 
             return AerialTrafficDetector()
         except Exception:
             pass
 
-    from backend.onnx_detector import OnnxAerialTrafficDetector
+    try:
+        from .onnx_detector import OnnxAerialTrafficDetector
+    except ImportError:
+        from onnx_detector import OnnxAerialTrafficDetector
 
     return OnnxAerialTrafficDetector()
 
@@ -156,7 +174,7 @@ def _find_preset_image(scene_id: str) -> Path:
     for group in ["sparse", "crowded"]:
         for item in manifest.get(group, []):
             if item["stem"] == scene_id:
-                p = ROOT / item["image"]
+                p = PKG_DIR / item["image"]
                 if p.exists():
                     return p
     raise HTTPException(status_code=404, detail=f"Preset scene '{scene_id}' not found.")
@@ -327,6 +345,10 @@ def sync_annotations(payload: SyncAnnotationsRequest) -> SyncAnnotationsResponse
     }
     out_file = SESSIONS_DIR / f"{session_id}.json"
     out_file.write_text(json.dumps(record, indent=2), encoding="utf-8")
+    try:
+        saved_path = str(out_file.relative_to(REPO_ROOT))
+    except ValueError:
+        saved_path = str(out_file)
 
     return SyncAnnotationsResponse(
         session_id=session_id,
@@ -335,7 +357,7 @@ def sync_annotations(payload: SyncAnnotationsRequest) -> SyncAnnotationsResponse
         removed_false_positives=removed_fp,
         added_missed_cars=added_manual,
         corrected_car_count=corrected_total,
-        saved_path=str(out_file.relative_to(ROOT)),
+        saved_path=saved_path,
     )
 
 

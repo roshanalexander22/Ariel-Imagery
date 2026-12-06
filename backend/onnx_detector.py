@@ -13,7 +13,10 @@ import numpy as np
 import onnxruntime as ort
 from PIL import Image
 
-from backend.schemas import DetectionBox, DetectionResponse, TileBox
+try:
+    from .schemas import DetectionBox, DetectionResponse, TileBox
+except ImportError:  # pragma: no cover - when run with backend/ as service root
+    from schemas import DetectionBox, DetectionResponse, TileBox
 
 DEFAULT_ONNX_PATH = Path(__file__).resolve().parent / "models" / "visdrone-yolov8s.onnx"
 MODEL_LABEL = "dronefreak/visdrone-yolov8s (ONNX Runtime CPU)"

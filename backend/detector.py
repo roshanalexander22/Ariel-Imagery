@@ -15,7 +15,10 @@ from sahi.predict import get_sliced_prediction
 from sahi.slicing import get_slice_bboxes
 from ultralytics import YOLO
 
-from backend.schemas import DetectionBox, DetectionResponse, TileBox
+try:
+    from .schemas import DetectionBox, DetectionResponse, TileBox
+except ImportError:  # pragma: no cover - when run with backend/ as service root
+    from schemas import DetectionBox, DetectionResponse, TileBox
 
 DEFAULT_MODEL_PATH = Path(__file__).resolve().parent / "models" / "visdrone-yolov8s.pt"
 MODEL_LABEL = "dronefreak/visdrone-yolov8s (VisDrone-DET)"

@@ -11,9 +11,10 @@ import cv2
 from backend.detector import CAR_CLASS_ID, AerialTrafficDetector
 from backend.gt_utils import load_gt_car_boxes
 
-ROOT = Path(__file__).resolve().parent.parent
-MANIFEST_PATH = ROOT / "data" / "samples" / "manifest.json"
-OUTPUT_PATH = ROOT / "data" / "benchmark_results.json"
+PKG_DIR = Path(__file__).resolve().parent
+DATA_DIR = PKG_DIR / "data"
+MANIFEST_PATH = DATA_DIR / "samples" / "manifest.json"
+OUTPUT_PATH = DATA_DIR / "benchmark_results.json"
 
 
 def box_iou(a: dict[str, float], b: dict[str, float]) -> float:
@@ -84,7 +85,7 @@ def run_benchmark(
 
         for item in manifest[group]:
             stem = item["stem"]
-            img_path = ROOT / item["image"]
+            img_path = PKG_DIR / item["image"]
             img_bgr = cv2.imread(str(img_path))
             if img_bgr is None:
                 raise RuntimeError(f"Failed to read {img_path}")

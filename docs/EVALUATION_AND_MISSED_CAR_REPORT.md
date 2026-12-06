@@ -9,7 +9,7 @@
 - **Evaluation Set:** 20 labeled aerial scenes from `banu4prasad/VisDrone-Dataset` (`VisDrone2019-DET-val`):
   - **10 Sparse Scenes** (`7–12` ground-truth cars per frame)
   - **10 Crowded Scenes** (`43–81` ground-truth cars per frame)
-- **Reproducibility:** Run `python -m backend.benchmark` to regenerate `data/benchmark_results.json`.
+- **Reproducibility:** Run `python -m backend.benchmark` to regenerate `backend/data/benchmark_results.json`.
 
 ---
 
@@ -60,7 +60,7 @@
 
 ### Primary Case Study: Crowded Urban Overpass Corridor (`0000295_01400_d_0000028`)
 
-- **Image:** `data/samples/crowded/0000295_01400_d_0000028.jpg` (`1360×765 px`)
+- **Image:** `backend/data/samples/crowded/0000295_01400_d_0000028.jpg` (`1360×765 px`)
 - **Ground Truth:** `81` cars
 - **Baseline:** `30` detected (`29` matched, **`52` missed**)
 - **SAHI Refined:** `102` detected (`73` matched — rescuing `44` missed vehicles, **`8` cars still missed**)

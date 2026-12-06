@@ -17,7 +17,7 @@ An end-to-end aerial vehicle counting and analyst correction web application bui
    - **Click any detected box** to flag/remove a false positive (or restore it).
    - **Click-and-drag** on an uncounted vehicle to add a manual missed-car detection.
    - Instant recalculation of **Corrected Car Total**, plus `Undo`, `Reset Edits`, SAHI tile grid overlay, and Ground Truth overlay on preset scenes.
-   - **Sync Corrections to Backend** (`POST /api/annotations/sync`) saves audited sessions to `data/analyst_sessions/`.
+   - **Sync Corrections to Backend** (`POST /api/annotations/sync`) saves audited sessions to `backend/data/analyst_sessions/` locally (or `/tmp/analyst_sessions` on Vercel).
 4. **In-App Benchmark & Failure Case Tab:** Displays the 20-scene sparse vs. crowded MAE comparison (`12.65 → 4.75` overall MAE; `23.50 → 7.80` on crowded scenes) and documented missed-car failure analysis.
 
 ---
@@ -62,20 +62,23 @@ python -m backend.benchmark
 
 ---
 
-## Deploying to Vercel
+## Deploying to Vercel (Multi-Service Project)
 
-This repository is pre-configured for **single-project full-stack deployment on Vercel** (`public/` + `api/index.py` + `vercel.json`):
+This repository uses [Vercel Services](https://vercel.com/docs/services) configured in `vercel.json`:
 
-1. **Static Frontend (`public/`):** Contains the prebuilt Rust/WebAssembly release bundle (`index.html`, `aerial_traffic_counter.js`, `aerial_traffic_counter_bg.wasm`, `assets/*`) served directly from Vercel's CDN at `/`.
+1. **`frontend` (`root: "public"`, `outputDirectory: "."`):** Serves the compiled Rust/WebAssembly bundle (`index.html`, `aerial_traffic_counter.js`, `aerial_traffic_counter_bg.wasm`, `assets/*`) directly from Vercel Edge CDN at `/(.*)`.
    - If you edit `frontend/src/*`, rebuild and refresh `public/`:
      ```powershell
      cd frontend; trunk build --release; cd ..
      Copy-Item -Recurse -Force frontend\dist\* public\
      ```
-2. **Serverless Python API (`api/index.py` + `requirements.txt`):** Uses lean CPU-only `onnxruntime` + `numpy` + `pillow` (`backend/onnx_detector.py`) with `backend/models/visdrone-yolov8s.onnx` (`42.7 MB`) so it stays well within Vercel's Python serverless bundle limit (`<250 MB` unpacked), while preserving the same `640×640` SAHI tiling and `GREEDYNMM` (`IOS=0.50`) logic.
-   - Local/GPU runs (`uvicorn backend.app:app`) continue to automatically use PyTorch CUDA + `obss/sahi` (`backend/detector.py`) when available (set `USE_ONNX=1` to test the Vercel ONNX path locally).
-3. **Deploy:**
-   - Push to GitHub (`git add . && git commit -m "Prepare Vercel deployment" && git push`) and import the repository in Vercel, **or** run `vercel --prod` from the project root.
+2. **`backend` (`root: "backend"`, `framework: "fastapi"`, `entrypoint: "app.py"`):** Serves `/api/(.*)` using the lean CPU-only `backend/requirements.txt` (`onnxruntime`, `numpy`, `pillow`, `fastapi`) and `backend/models/visdrone-yolov8s.onnx` (`42.7 MB`).
+   - Local GPU development (`uvicorn backend.app:app`) automatically uses PyTorch CUDA + `obss/sahi` when `backend/requirements-gpu.txt` is installed (set `USE_ONNX=1` to test the Vercel ONNX path locally).
+3. **Local Multi-Service Test & Deploy:**
+   ```powershell
+   vercel dev
+   vercel --prod
+   ```
 
 ---
 

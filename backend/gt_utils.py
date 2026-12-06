@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 CAR_CLASS_ID = 3
-ROOT = Path(__file__).resolve().parent.parent
-LABELS_DIR = ROOT / "data" / "samples" / "labels"
+PKG_DIR = Path(__file__).resolve().parent
+LABELS_DIR = PKG_DIR / "data" / "samples" / "labels"
 
 
 def load_gt_car_boxes(stem: str, width: int, height: int) -> list[dict[str, float]]:
